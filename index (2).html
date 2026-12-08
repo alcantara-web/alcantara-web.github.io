@@ -2648,15 +2648,16 @@ function vDuvidasProf(){
   const nomeSv=s=>s.id==="audio"?"Audiometria e Imitanciometria":s.nome;
   const nucEx=esc((P.nucleos[0]||{}).nome||"Núcleo");
   const linhasServ=s=> s.id==="audio" ? [["Audiometria","10"],["Imitanciometria","3"]] : [[esc(s.nome),"5"]];
+  const fimServ=n=>`<div class="mf"><div style="display:flex;gap:6px;justify-content:space-between;align-items:center"><span class="mbtn hl">${nbx(n)}📎 Anexar relatório</span><span class="mbtn">Salvar lançamento</span></div></div>`;
   const telaServ=s=> s.tipo==="palestra"
-    ? mTela("Lançar produção", mCampo("Serviço",esc(nomeSv(s)),1)+mCampo("Horas trabalhadas *","2",2,false)+`<div class="mf"><div class="ml">${nbx(3)}<b style="color:#1b2b29">Quantidades</b></div><table><tr><th>Serviço</th><th>Horas de palestra</th></tr><tr><td>${esc(s.nome)}</td><td><div class="mi">2</div></td></tr></table></div>`+mCampo("Observação","Tema da palestra",4,false))
-    : mTela("Lançar produção", mCampo("Serviço",esc(nomeSv(s)),1)+mCampo("Horas trabalhadas *","4",2,false)+mQuant(linhasServ(s),3));
+    ? mTela("Lançar produção", mCampo("Serviço",esc(nomeSv(s)),1)+mCampo("Horas trabalhadas *","2",2,false)+`<div class="mf"><div class="ml">${nbx(3)}<b style="color:#1b2b29">Quantidades</b></div><table><tr><th>Serviço</th><th>Horas de palestra</th></tr><tr><td>${esc(s.nome)}</td><td><div class="mi">2</div></td></tr></table></div>`+mCampo("Observação","Tema da palestra",4,false)+fimServ(5))
+    : mTela("Lançar produção", mCampo("Serviço",esc(nomeSv(s)),1)+mCampo("Horas trabalhadas *","4",2,false)+mQuant(linhasServ(s),3)+fimServ(4));
   const comoServ=s=>{
-    if(s.tipo==="palestra") return `<ol><li>Em <b>Serviço</b>, escolha <b>${esc(nomeSv(s))}</b>.</li><li>Em <b>Horas trabalhadas</b>, informe quanto tempo durou a palestra (ex.: 2).</li><li>Em <b>Horas de palestra</b>, repita a mesma duração.</li><li>Se quiser, escreva o tema em <b>Observação</b>.</li></ol>`+telaServ(s);
-    if(s.id==="audio") return `<ol><li>Em <b>Serviço</b>, escolha <b>Audiometria e Imitanciometria</b>.</li><li>Informe as <b>Horas trabalhadas</b>.</li><li>Em <b>Quant.</b>, digite quantas <b>audiometrias</b> e quantas <b>imitanciometrias</b> você fez, cada uma na sua linha.</li></ol>`+telaServ(s);
-    return `<ol><li>Em <b>Serviço</b>, escolha <b>${esc(nomeSv(s))}</b>.</li><li>Informe as <b>Horas trabalhadas</b>.</li><li>Em <b>Quant.</b>, digite quantos atendimentos você fez.</li></ol>`+telaServ(s);
+    if(s.tipo==="palestra") return `<ol><li>Em <b>Serviço</b>, escolha <b>${esc(nomeSv(s))}</b>.</li><li>Em <b>Horas trabalhadas</b>, informe quanto tempo durou a palestra (ex.: 2).</li><li>Em <b>Horas de palestra</b>, repita a mesma duração.</li><li>Se quiser, escreva o tema em <b>Observação</b>.</li><li>Anexe o <b>relatório de atendimento</b> e toque em <b>Salvar lançamento</b>.</li></ol>`+telaServ(s);
+    if(s.id==="audio") return `<ol><li>Em <b>Serviço</b>, escolha <b>Audiometria e Imitanciometria</b>.</li><li>Informe as <b>Horas trabalhadas</b>.</li><li>Em <b>Quant.</b>, digite quantas <b>audiometrias</b> e quantas <b>imitanciometrias</b> você fez, cada uma na sua linha.</li><li>Anexe o <b>relatório de atendimento</b> e toque em <b>Salvar lançamento</b>.</li></ol>`+telaServ(s);
+    return `<ol><li>Em <b>Serviço</b>, escolha <b>${esc(nomeSv(s))}</b>.</li><li>Informe as <b>Horas trabalhadas</b>.</li><li>Em <b>Quant.</b>, digite quantos atendimentos você fez.</li><li>Anexe o <b>relatório de atendimento</b> e toque em <b>Salvar lançamento</b>.</li></ol>`+telaServ(s);
   };
-  const toc=[["lancar","Como lançar minha produção"],...svs.map(s=>["s_"+s.id,nomeSv(s)]),...(temEmpresa?[["empresa","Atendimento em empresa"]]:[]),["relatorio","Relatório de atendimento"],["corrigir","Corrigir ou excluir"],["horario","Antes das 7h ou depois das 19h"],["icone","Ícone na tela do celular"],["senha","Senha e e-mail"]];
+  const toc=[["lancar","Como lançar minha produção"],...svs.map(s=>["s_"+s.id,nomeSv(s)]),...(temEmpresa?[["empresa","Atendimento em empresa"]]:[]),["corrigir","Corrigir ou excluir"],["horario","Antes das 7h ou depois das 19h"],["icone","Ícone na tela do celular"],["senha","Senha e e-mail"]];
   return `<div class="panel"><h2>Dúvidas</h2><p class="note">Toque num assunto para ir direto a ele.</p>
     <div class="helptoc">${toc.map(([k,t])=>`<button class="btn sm" data-act="helpIr" data-id="${k}">${esc(t)}</button>`).join("")}</div></div>
   ${sec("lancar","Como lançar minha produção",`<p>Faça <b>um lançamento para cada turno</b> trabalhado.</p>
@@ -2665,20 +2666,20 @@ function vDuvidasProf(){
     <li>Escolha o <b>Núcleo</b> e o <b>Serviço</b>.</li>
     <li>Informe as <b>Horas trabalhadas</b> (obrigatório).</li>
     <li>Digite as <b>quantidades</b>.</li>
-    <li>Anexe a <b>foto do relatório de atendimento</b>.</li>
+    <li>Anexe a <b>foto do relatório de atendimento</b> (veja abaixo).</li>
     <li>Toque em <b>Salvar lançamento</b>.</li></ol>
     ${mTela("",`<span class="mbtn">${nbx(1)}+ Lançar produção</span>`)}
-    ${mTela("Lançar produção", mCampo("Data","01/12/2026",2,false)+mCampo("Turno","Manhã",2)+mCampo("Núcleo",nucEx,3)+mCampo("Serviço",svs[0]?esc(nomeSv(svs[0])):"Serviço",3)+mCampo("Horas trabalhadas *","4",4,false)+mQuant(svs[0]&&svs[0].tipo!=="palestra"?linhasServ(svs[0]):[["Serviço","5"]],5)+mSalvar(6))}
-    <p class="note">Fez dois serviços no mesmo turno? Faça um lançamento para cada serviço.</p>`)}
+    ${mTela("Lançar produção", mCampo("Data","01/12/2026",2,false)+mCampo("Turno","Manhã",2)+mCampo("Núcleo",nucEx,3)+mCampo("Serviço",svs[0]?esc(nomeSv(svs[0])):"Serviço",3)+mCampo("Horas trabalhadas *","4",4,false)+mQuant(svs[0]&&svs[0].tipo!=="palestra"?linhasServ(svs[0]):[["Serviço","5"]],5))}
+    ${mTela("Fim da tela",`<div class="mf"><div class="ml"><b style="color:#1b2b29">Relatório de atendimento do SESI</b></div><div style="display:flex;gap:6px;margin-top:4px"><span class="mbtn hl">${nbx(6)}📎 Anexar relatório</span></div></div><div class="mfoot"><span class="mbtn">${nbx(7)}Salvar lançamento</span></div>`)}
+    <h3 style="margin:14px 0 4px">Como anexar o relatório</h3>
+    <p>Em <b>todo lançamento</b>, de qualquer serviço, anexe a <b>foto do relatório de atendimento</b> que você recebe no núcleo, com as suas anotações daquele dia e turno.</p>
+    <ul><li>Toque em <b>📎 Anexar relatório</b>. O celular pergunta se você quer usar a <b>Câmera</b> (tirar a foto na hora) ou escolher uma foto ou arquivo já salvo.</li>
+    <li>Se o relatório tiver mais de uma página, anexe uma foto de cada (até 6).</li>
+    <li>Confira se a foto ficou nítida antes de salvar.</li></ul>
+    <p class="note">Na lista de <b>Minha produção</b>, aparece <b>📎 relatório</b> quando o envio deu certo, ou <b>falta relatório</b> quando ainda não foi anexado. Fez dois serviços no mesmo turno? Faça um lançamento para cada serviço.</p>`)}
   ${svs.map(s=>sec("s_"+s.id,esc(nomeSv(s)),comoServ(s))).join("")}
   ${temEmpresa?sec("empresa","Atendimento em empresa",`<p>Se você atendeu numa empresa:</p><ol><li>Em <b>Local de atendimento</b>, escolha a <b>empresa</b>.</li><li>Em <b>Deslocamento</b>, diga se foi com o <b>seu veículo</b> ou com o <b>veículo do SESI</b>.</li></ol>${mTela("Lançar produção", mCampo("Local de atendimento","Empresa Exemplo",1)+mCampo("Deslocamento","Veículo do Profissional",2))}<p class="note">Atendeu no núcleo? Deixe <b>No próprio núcleo</b>. A empresa não está na lista? Avise a Alcântara.</p>`):""}
-  ${sec("relatorio","Relatório de atendimento",`<p>Todo lançamento deve ter a <b>foto do relatório de atendimento</b> que você recebe no núcleo, com as suas anotações daquele dia e turno.</p>
-    <ol><li>No fim da tela do lançamento, em <b>Relatório de atendimento do SESI</b>, toque em <b>📎 Anexar relatório</b>. O celular pergunta se você quer usar a <b>Câmera</b> (tirar a foto na hora) ou escolher uma foto ou arquivo já salvo.</li>
-    <li>Se o relatório tiver mais de uma página, envie uma foto de cada (até 6).</li>
-    <li>Confira se a foto ficou nítida e toque em <b>Salvar lançamento</b>.</li></ol>
-    ${mTela("Lançar produção",`<div class="mf"><div class="ml"><b style="color:#1b2b29">Relatório de atendimento do SESI</b></div><div style="display:flex;gap:6px;margin-top:4px"><span class="mbtn hl">${nbx(1)}📎 Anexar relatório</span></div></div><div class="mfoot"><span class="mbtn">${nbx(3)}Salvar lançamento</span></div>`)}
-    <p class="note">Na lista de <b>Minha produção</b>, aparece <b>📎 relatório</b> quando o envio deu certo, ou <b>falta relatório</b> quando ainda não foi anexado. Anexou o arquivo errado? Toque em <b>Editar</b>, toque no <b>×</b> do arquivo para excluí-lo, escolha o certo e salve.</p>`)}
-  ${sec("corrigir","Corrigir ou excluir",`<ol><li>Na lista de <b>Minha produção</b>, arraste para o lado até ver os botões.</li><li>Toque em <b>Editar</b> para corrigir, ou em <b>Excluir</b> para apagar.</li></ol>${mTela("",`<table><tr><th>Data</th><th>Turno</th><th></th></tr><tr><td>01/12</td><td>Manhã</td><td style="white-space:nowrap;text-align:right"><span class="mbtn cl">${nbx(2)}Editar</span> <span class="mbtn dg">Excluir</span></td></tr></table>`)}<p class="note">Não achou um lançamento? Confira o <b>Mês de referência</b>, no alto da tela.</p>`)}
+  ${sec("corrigir","Corrigir ou excluir",`<ol><li>Na lista de <b>Minha produção</b>, arraste para o lado até ver os botões.</li><li>Toque em <b>Editar</b> para corrigir, ou em <b>Excluir</b> para apagar.</li></ol>${mTela("",`<table><tr><th>Data</th><th>Turno</th><th></th></tr><tr><td>01/12</td><td>Manhã</td><td style="white-space:nowrap;text-align:right"><span class="mbtn cl">${nbx(2)}Editar</span> <span class="mbtn dg">Excluir</span></td></tr></table>`)}<p class="note">Anexou o relatório errado? Toque em <b>Editar</b>, toque no <b>×</b> do arquivo para excluí-lo, anexe o certo e salve.<br>Não achou um lançamento? Confira o <b>Mês de referência</b>, no alto da tela.</p>`)}
   ${sec("horario","Antes das 7h ou depois das 19h",`<p>Atendimentos feitos <b>antes das 7h</b> (manhã) ou <b>depois das 19h</b> (tarde) vão na segunda coluna das quantidades. Os demais vão em <b>Quant.</b></p>
     <p>Exemplo: na manhã você fez 10 atendimentos, sendo 2 antes das 7h. Digite <b>8</b> em Quant. e <b>2</b> em Quant. (&lt;7h).</p>
     ${mTela("Turno da manhã", mQuant([[svs.find(x=>x.tipo!=="palestra")?esc(nomeSv(svs.find(x=>x.tipo!=="palestra"))).replace(" e Imitanciometria",""):"Atendimentos","8","2"]],"", "manha", true))}
