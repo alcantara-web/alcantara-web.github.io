@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alcântara WEB</title>
+<meta name="color-scheme" content="light only">
 <script>
 /* Fora do Google (telas no GitHub Pages): carrega o endereço do servidor (config.js) e os ícones do atalho. */
 (function () {
@@ -32,20 +33,7 @@
   --body:"Source Sans 3", "Segoe UI", Arial, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#111816; --surface:#19221f; --ink:#e6eeeb; --muted:#9db0a9; --line:#2c3a35;
-    --accent:#5fbf8f; --accent-ink:#06201b; --accent-soft:#183a33;
-    --warn:#f0b75a; --warn-soft:#3a2c12; --bad:#ff8a80; --bad-soft:#3d1c1a;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#111816; --surface:#19221f; --ink:#e6eeeb; --muted:#9db0a9; --line:#2c3a35;
-  --accent:#5fbf8f; --accent-ink:#06201b; --accent-soft:#183a33;
-  --warn:#f0b75a; --warn-soft:#3a2c12; --bad:#ff8a80; --bad-soft:#3d1c1a;
-  color-scheme: dark;
-}
+/* Sempre claro: o sistema não acompanha mais o modo escuro do aparelho. */
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
@@ -261,6 +249,23 @@ td{font-size:13.5px}
 .relItem button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#b3261e;color:#fff;font-weight:700;cursor:pointer;line-height:24px;padding:0}
 .relAtual{margin:4px 0 6px}
 .anx a{white-space:nowrap}
+.chkManter{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:.95rem;color:var(--ink)}
+.chkManter input{width:20px;height:20px;accent-color:var(--accent)}
+.senhaW{position:relative;display:block}
+.senhaW input{width:100%;padding-right:46px}
+.olho{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:38px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
+.olho:hover{color:var(--ink)}
+.olho svg{width:22px;height:22px}
+.soCel{display:none}
+@media (max-width:700px){ .soDesk{display:none} .soCel{display:block} }
+.lcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.lcard .lc1{font-family:var(--display);font-weight:700;font-size:1rem}
+.lcard .lc2{color:var(--muted);font-size:.92rem;margin:2px 0 6px}
+.lcard .lc3{margin:4px 0}
+.lcard .acts{display:flex;gap:10px;margin-top:10px}
+.lcard .acts .btn{flex:1;justify-content:center;min-height:40px}
+.pend{opacity:.7}
+.chip.pendc{background:#fff4d6;color:#7a5200}
 </style>
 </head>
 <body>
@@ -280,8 +285,11 @@ td{font-size:13.5px}
 (() => {
   "use strict";
   let token = null;
-  try { token = sessionStorage.getItem("sesi_token"); } catch (_) {}
-  const guardarToken = (t) => { token = t; try { t ? sessionStorage.setItem("sesi_token", t) : sessionStorage.removeItem("sesi_token"); } catch (_) {} };
+  /* "Manter conectado": o token fica no aparelho (localStorage) e não se perde ao fechar o app. */
+  try { token = localStorage.getItem("sesi_token") || sessionStorage.getItem("sesi_token"); } catch (_) {}
+  const guardarToken = (t, manter) => { token = t;
+    try { sessionStorage.removeItem("sesi_token"); localStorage.removeItem("sesi_token"); } catch (_) {}
+    try { if (t) (manter ? localStorage : sessionStorage).setItem("sesi_token", t); } catch (_) {} };
   const tratarFalha = (e, falha) => {
     const msg = String(e && e.message || e).replace(/^(Exception|Error|Erro):\s*/i, "");
     if (/SESSAO_EXPIRADA/.test(msg)) { guardarToken(null); window.dispatchEvent(new Event("sesi-sessao")); falha({ code: "unauthenticated", message: "Sua sessão expirou. Entre novamente." }); return; }
@@ -403,7 +411,7 @@ td{font-size:13.5px}
     situacao: () => rodar("situacaoAcesso", []),
     esqueci: (u) => rodar("esqueciSenha", [u]),
     redefinirComCodigo: (u, cod, nova) => rodar("redefinirComCodigo", [u, cod, nova]),
-    entrar: async (u, senha) => { const r = await rodar("entrar", [u, senha]); guardarToken(r.token); atual = r.usuario; return atual; },
+    entrar: async (u, senha, manter) => { const r = await rodar("entrar", [u, senha, !!manter]); guardarToken(r.token, !!manter); atual = r.usuario; try { localStorage.setItem("alc_usuario", r.usuario.usuario); } catch (_) {} return atual; },
     sair: async () => { const t = token; guardarToken(null); atual = null; cache = null; try { await rodar("sair", [t]); } catch (_) {} },
     quemSou: async () => { if (!token) return null; try { atual = await chamar("quemSou"); return atual; } catch (_) { return null; } },
     chamar,
@@ -1657,6 +1665,21 @@ function ligarRelatorio(ov, pre, existentes, comLinks){
   };
 }
 const AVISO_REL = "Você não anexou o relatório de atendimento do SESI. Ele deve ser anexado a cada lançamento. Anexe agora ou toque em Salvar de novo para salvar sem o relatório.";
+/* ---------- olho para mostrar/esconder a senha (em todos os campos de senha) ---------- */
+const OLHO_ABERTO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.2 3.2M14.1 14.1a3 3 0 0 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+function ligarOlhos(raiz){
+  (raiz||document).querySelectorAll('input[type="password"]:not([data-olho])').forEach(inp=>{
+    inp.dataset.olho="1";
+    const w=document.createElement("span"); w.className="senhaW"; inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+    const b=document.createElement("button"); b.type="button"; b.className="olho"; b.innerHTML=OLHO_ABERTO; b.setAttribute("aria-label","Mostrar senha"); b.title="Mostrar senha";
+    b.addEventListener("click",ev=>{ ev.preventDefault(); const mostrar=inp.type==="password"; inp.type=mostrar?"text":"password";
+      b.innerHTML=mostrar?OLHO_FECHADO:OLHO_ABERTO; const t=mostrar?"Esconder senha":"Mostrar senha"; b.setAttribute("aria-label",t); b.title=t; inp.focus(); });
+    w.appendChild(b);
+  });
+}
+try{ new MutationObserver(()=>ligarOlhos(document)).observe(document.documentElement,{childList:true,subtree:true}); }catch(_){}
+document.addEventListener("DOMContentLoaded",()=>ligarOlhos(document));
 function openModal(html, onBind){
   $("#modalRoot").innerHTML=`<div class="overlay" data-close="1"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
   const ov=$("#modalRoot .overlay");
@@ -2428,14 +2451,16 @@ async function mostrarLogin(aviso){
     <div id="lgMsg">${aviso?`<div class="msg warn">${esc(aviso)}</div>`:""}</div>
     <label class="field"><span>Usuário</span><input id="lgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="field"><span>Senha</span><input id="lgPass" type="password" autocomplete="current-password" required></label>
+    <label class="chkManter"><input type="checkbox" id="lgManter" checked> Manter conectado neste aparelho</label>
     <button class="btn primary" id="lgBtn" type="submit">Entrar</button>
     <button class="btn" type="button" id="lgEsq" style="border:0;background:none;color:var(--muted,#5a6b68);text-decoration:underline">Esqueci minha senha</button></form></div>`;
-  $("#lgUser").focus();
+  let ultimo=""; try{ ultimo=localStorage.getItem("alc_usuario")||""; }catch(_){}
+  if(ultimo){ $("#lgUser").value=ultimo; $("#lgPass").focus(); } else $("#lgUser").focus();
   $("#lgEsq").onclick=()=>mostrarEsqueci($("#lgUser").value);
   try{ const s=await acesso.situacao(); if(!s.temUsuarios) $("#lgMsg").innerHTML=`<div class="msg warn">Nenhum usuário cadastrado ainda. O dono da planilha deve abri-la e usar o menu <b>Alcântara WEB &gt; Cadastrar usuário administrador</b>.</div>`; }catch(_){}
   $("#lgForm").addEventListener("submit", async e=>{
     e.preventDefault(); const btn=$("#lgBtn"); btn.disabled=true; btn.textContent="Entrando…";
-    try{ const senha=$("#lgPass").value; const u=await acesso.entrar($("#lgUser").value, senha);
+    try{ const senha=$("#lgPass").value; const u=await acesso.entrar($("#lgUser").value, senha, $("#lgManter").checked);
       if(u.trocarSenha) return mostrarCriarSenha(u, senha);
       S.user=u; root.innerHTML=""; aposLogin(); }
     catch(err){ $("#lgMsg").innerHTML=`<div class="msg err">${esc(err.message||"Não foi possível entrar.")}</div>`; btn.disabled=false; btn.textContent="Entrar"; $("#lgPass").select(); }
@@ -2684,11 +2709,14 @@ function vDuvidasProf(){
     <p>Exemplo: na manhã você fez 10 atendimentos, sendo 2 antes das 7h. Digite <b>8</b> em Quant. e <b>2</b> em Quant. (&lt;7h).</p>
     ${mTela("Turno da manhã", mQuant([[svs.find(x=>x.tipo!=="palestra")?esc(nomeSv(svs.find(x=>x.tipo!=="palestra"))).replace(" e Imitanciometria",""):"Atendimentos","8","2"]],"", "manha", true))}
     <p>No turno da <b>tarde</b>, a mesma coluna aparece como <b>Quant. (&gt;19h)</b>, para os atendimentos depois das 19h.</p>`)}
-  ${sec("icone","Ícone na tela do celular",`<ul><li><b>Android (Chrome):</b> toque nos três pontinhos ⋮ → <b>Instalar e criar atalho</b> → na janela que abrir, toque em <b>Instalar</b>. O ícone da Alcântara aparece na tela inicial e o sistema abre como aplicativo.</li><li><b>iPhone (Safari):</b> botão Compartilhar → <b>Adicionar à Tela de Início</b>.</li></ul>${mTela("Menu ⋮ do Chrome",`<div class="menu"><div>Compartilhar…</div><div>Encontrar na página</div><div>Traduzir…</div><div class="hl">${nbx(1)} Instalar e criar atalho</div><div>Configurações</div></div>`)}${mTela("Instalar e criar atalho",`<div class="menu"><div class="hl">${nbx(2)} Instalar</div><div>Criar atalho</div></div>`)}<p class="note">Escolha <b>Instalar</b>, e não "Criar atalho": assim o sistema abre em tela cheia, como um aplicativo.</p>`)}
+  ${sec("icone","Ícone na tela do celular",`<ul><li><b>Android (Chrome):</b> toque nos três pontinhos ⋮ → <b>Instalar e criar atalho</b> → na janela que abrir, toque em <b>Instalar</b>. O ícone da Alcântara aparece na tela inicial e o sistema abre como aplicativo.</li><li><b>Samsung (navegador Internet Samsung):</b> toque na <b>seta ⬇</b> que aparece na barra de endereço → <b>Instalar</b>. Não apareceu a seta? Abra o menu do navegador (☰) → <b>Adicionar página a</b> → <b>Tela inicial</b>.</li><li><b>iPhone (Safari):</b> botão Compartilhar → <b>Adicionar à Tela de Início</b>.</li></ul>${mTela("Menu ⋮ do Chrome",`<div class="menu"><div>Compartilhar…</div><div>Encontrar na página</div><div>Traduzir…</div><div class="hl">${nbx(1)} Instalar e criar atalho</div><div>Configurações</div></div>`)}${mTela("Instalar e criar atalho",`<div class="menu"><div class="hl">${nbx(2)} Instalar</div><div>Criar atalho</div></div>`)}${mTela("Navegador Samsung",`<div class="mf"><div class="mi" style="display:flex;justify-content:space-between;align-items:center">alcantara-web.github.io <span class="hl" style="padding:0 6px;font-weight:700">${nbx(3)} ⬇</span></div></div>`)}<p class="note">Escolha <b>Instalar</b>, e não "Criar atalho": assim o sistema abre em tela cheia, como um aplicativo.</p>`)}
   ${sec("senha","Senha e e-mail",`<ul><li><b>Esqueceu a senha?</b> Na tela de entrada, toque em <b>Esqueci minha senha</b>. Chega um código no seu e-mail.</li><li><b>Trocar a senha ou o e-mail:</b> toque no quadro com o seu usuário, no alto da tela, e escolha <b>Alterar senha e e-mail</b>.</li></ul>
     ${mTela("Tela de entrada", mCampo("Usuário","seu.usuario",0,false)+mCampo("Senha","••••••••",0,false)+`<div class="mfoot" style="justify-content:space-between"><span class="hl" style="padding:2px 6px">${nbx(1)} <u>Esqueci minha senha</u></span><span class="mbtn">Entrar</span></div>`)}
     ${mTela("Alto da tela", `<div class="menu"><div><b>Usuário: seu.usuario</b></div><div class="hl">${nbx(2)} Alterar senha e e-mail</div><div>Sair</div></div>`)}`)}`;
 }
+let pendentes=0;
+window.addEventListener("beforeunload", e=>{ if(pendentes>0){ e.preventDefault(); e.returnValue=""; } });
+const chipLanc=l=> l._pend?'<span class="chip pendc">⏳ salvando…</span>':((l.anexos||[]).length?'<span class="chip">📎 relatório</span>':'<span class="chip warn">falta relatório</span>');
 function vPortal(){
   const P=S.portal;
   if(!P) return `<div class="panel"><p class="empty">Carregando…</p></div>`;
@@ -2698,15 +2726,26 @@ function vPortal(){
   return `<div class="panel"><div class="toolbar"><div><h2 style="margin:0">Olá, ${esc(P.profissional.nome)}</h2><div class="muted">${(P.profissional.especialidades||[]).map(e=>esc(ESP[e]||e)).join(", ")} · produção de ${mesLabel(S.mes)}</div></div>
     <button class="btn primary" data-act="pNovo">+ Lançar produção</button></div>
     <p class="note">Faça um lançamento para cada turno trabalhado. Se errar, use Editar ou Excluir. Toda inclusão e alteração fica registrada.</p></div>
-  <div class="tablewrap"><table><thead><tr><th>Data</th><th>Turno</th><th>Núcleo</th><th>Atendimentos</th><th class="num">Horas</th><th>Local</th><th></th></tr></thead>
-  <tbody>${lista.length?lista.map(l=>`<tr><td>${dataBR(l.data)}${(l.anexos||[]).length?'<div class="chip">📎 relatório</div>':'<div class="chip warn">falta relatório</div>'}</td><td>${TURNO[l.turno]||""}</td><td>${esc(pNuc(l.nucleoId)?.nome||"")}</td><td>${linhas(l)}${l.obs?`<div class="muted">${esc(l.obs)}</div>`:""}</td>
+  ${(()=>{ /* celular: um cartão por lançamento, com Editar e Excluir sempre à vista */
+    if(!lista.length) return `<div class="soCel"><div class="lcard"><p class="empty" style="margin:0">Nenhum lançamento seu em ${mesLabel(S.mes)}. Use “+ Lançar produção”.</p></div></div>`;
+    return `<div class="soCel">${lista.map(l=>`<div class="lcard${l._pend?" pend":""}">
+      <div class="lc1">${dataBR(l.data)} · ${TURNO[l.turno]||""}</div>
+      <div class="lc2">${esc(pNuc(l.nucleoId)?.nome||"")}</div>
+      <div class="lc3">${linhas(l)}${l.obs?`<div class="muted">${esc(l.obs)}</div>`:""}</div>
+      <div class="lc2">${fmt(num(l.horas))} h · ${l.localEmpresaId?esc(pEmp(l.localEmpresaId)?.nome||"Empresa")+(l.usouCarroSesi?" (veículo SESI)":""):"No próprio núcleo"}</div>
+      <div>${chipLanc(l)}</div>
+      <div class="acts"><button class="btn" data-act="pEdit" data-id="${esc(l.id)}" ${l._pend?"disabled":""}>Editar</button><button class="btn danger" data-act="pDel" data-id="${esc(l.id)}" ${l._pend?"disabled":""}>Excluir</button></div>
+    </div>`).join("")}</div>`; })()}
+  <div class="tablewrap soDesk"><table><thead><tr><th>Data</th><th>Turno</th><th>Núcleo</th><th>Atendimentos</th><th class="num">Horas</th><th>Local</th><th></th></tr></thead>
+  <tbody>${lista.length?lista.map(l=>`<tr class="${l._pend?"pend":""}"><td>${dataBR(l.data)}<div>${chipLanc(l)}</div></td><td>${TURNO[l.turno]||""}</td><td>${esc(pNuc(l.nucleoId)?.nome||"")}</td><td>${linhas(l)}${l.obs?`<div class="muted">${esc(l.obs)}</div>`:""}</td>
     <td class="num">${fmt(num(l.horas))}</td><td>${l.localEmpresaId?esc(pEmp(l.localEmpresaId)?.nome||"Empresa")+(l.usouCarroSesi?' <span class="chip off">veículo SESI</span>':""):'<span class="muted">No Próprio Núcleo</span>'}</td>
-    <td><div class="actions"><button class="btn sm" data-act="pEdit" data-id="${esc(l.id)}">Editar</button><button class="btn sm danger" data-act="pDel" data-id="${esc(l.id)}">Excluir</button></div></td></tr>`).join("")
+    <td><div class="actions"><button class="btn sm" data-act="pEdit" data-id="${esc(l.id)}" ${l._pend?"disabled":""}>Editar</button><button class="btn sm danger" data-act="pDel" data-id="${esc(l.id)}" ${l._pend?"disabled":""}>Excluir</button></div></td></tr>`).join("")
     :`<tr><td colspan="7" class="empty">Nenhum lançamento seu em ${mesLabel(S.mes)}. Use “+ Lançar produção”.</td></tr>`}</tbody></table></div>
 `;
 }
-function formPortal(l){
-  const P=S.portal, isNew=!l;
+function formPortal(l, opt){
+  opt=opt||{};
+  const P=S.portal, isNew=!l || !!opt.novo;
   l = l ? structuredClone(l) : {data:hojeISO(), turno:"manha", nucleoId:"", servicoId:"", horas:"", localEmpresaId:"", usouCarroSesi:false, itens:{}, palestraHoras:0, obs:""};
   const nucs=[...P.nucleos].sort(ordem);
   if(!l.nucleoId && nucs.length===1) l.nucleoId=nucs[0].id;
@@ -2726,8 +2765,10 @@ function formPortal(l){
     <div id="pp_msg"></div>
     <div class="foot"><button class="btn" data-cancel>Cancelar</button><button class="btn primary" id="pp_ok">${isNew?"Salvar lançamento":"Salvar correção"}</button></div>`, ov=>{
     const draft=structuredClone(l.itens||{}); let pal=num(l.palestraHoras);
-    const idNovo = isNew ? "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,8) : "";
+    const idNovo = isNew ? (opt.idNovo || "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)) : "";
     const rel = ligarRelatorio(ov, "pp", l.anexos, false);
+    if(opt.erro) ov.dataset.relOk="1";
+    if(opt.erro) ov.querySelector("#pp_msg").innerHTML=`<div class="msg err">Não foi possível salvar: ${esc(opt.erro)}. Confira e toque em Salvar de novo.</div>`;
     const ler=()=>{ ov.querySelectorAll("[data-psv]").forEach(i=>{ (draft[i.dataset.psv] ||= {normal:0,fora:0})[i.dataset.k]=num(i.value); }); const h=ov.querySelector("#pp_pal"); if(h) pal=num(h.value); };
     const grupo=(sid)=>PAR_FONO.includes(sid)?PAR_FONO.filter(id=>pServ(id)):[sid];
     const totais=()=>ov.querySelectorAll("[data-ptot]").forEach(t=>{ const id=t.dataset.ptot; t.textContent=fmt(num(ov.querySelector(`#pq_${id}_n`)?.value)+num(ov.querySelector(`#pq_${id}_f`)?.value)); });
@@ -2764,6 +2805,27 @@ function formPortal(l){
       if(sv.tipo!=="palestra" && !(doc.horas>0)) return msg.innerHTML=`<div class="msg err">Informe as horas trabalhadas (obrigatório).</div>`;
       if(!rel.total() && !ov.dataset.relOk){ ov.dataset.relOk="1"; return msg.innerHTML=`<div class="msg warn">${AVISO_REL}</div>`; }
       doc.anexosManter=rel.manter();
+      /* Sem foto nova: a tela fecha na hora e o lançamento aparece com "⏳ salvando…" até o servidor confirmar. */
+      if(!rel.novos() && doc.data.slice(0,7)===S.mes){
+        const antes=S.portal.lancamentos.slice(), idReg=isNew?idNovo:l.id;
+        const prov=Object.assign({}, doc, {id:idReg, mes:doc.data.slice(0,7), anexos:(l.anexos||[]).filter(a=>doc.anexosManter.includes(a.id)), _pend:true});
+        delete prov.anexosManter;
+        S.portal.lancamentos=S.portal.lancamentos.filter(x=>x.id!==idReg).concat([prov]);
+        pendentes++; closeModal(); render();
+        acesso.chamar("salvarMinhaProducao", isNew?"":l.id, doc, idNovo, []).then(r=>{
+          pendentes--;
+          if(r && r.registro){ S.portal.lancamentos=S.portal.lancamentos.filter(x=>x.id!==idReg).concat([r.registro]); render(); }
+          else carregarPortal();
+          toast(isNew?"Produção lançada.":"Lançamento corrigido.");
+        }).catch(e=>{
+          pendentes--;
+          S.portal.lancamentos=antes; render();
+          if(e && e.code==="unauthenticated") return;
+          const devolta=Object.assign({}, prov); delete devolta._pend;
+          formPortal(devolta, {novo:isNew, idNovo, erro:(e&&e.message)||"sem resposta do servidor"});
+        });
+        return;
+      }
       ev.target.disabled=true; ev.target.textContent=rel.novos()?"Enviando relatório…":"Salvando…";
       try{ const arquivos=rel.novos()?await rel.obter():[];
         const r=await acesso.chamar("salvarMinhaProducao", isNew?"":l.id, doc, idNovo, arquivos); closeModal(); toast(isNew?"Produção lançada.":"Lançamento corrigido.");
@@ -2780,8 +2842,12 @@ $("#main").addEventListener("click", e=>{
   if(a==="pNovo") formPortal(null);
   if(a==="pEdit" && l) formPortal(l);
   if(a==="pDel" && l) openModal(`<h2>Excluir o lançamento de ${dataBR(l.data)} (${TURNO[l.turno]})?</h2><div class="foot"><button class="btn" data-cancel>Cancelar</button><button class="btn danger" id="pOkDel">Excluir</button></div>`, ov=>{
-    ov.querySelector("#pOkDel").addEventListener("click", async ev=>{ if(ev.target.disabled) return; ev.target.disabled=true; ev.target.textContent="Excluindo…";
-      try{ await acesso.chamar("excluirMinhaProducao", l.id); closeModal(); toast("Excluído."); S.portal.lancamentos=S.portal.lancamentos.filter(x=>x.id!==l.id); render(); }catch(err){ closeModal(); toast(err.message||"Não foi possível excluir."); } });
+    ov.querySelector("#pOkDel").addEventListener("click", ev=>{ if(ev.target.disabled) return; ev.target.disabled=true;
+      /* some da lista na hora; se o servidor recusar, o lançamento volta */
+      const antes=S.portal.lancamentos.slice();
+      S.portal.lancamentos=S.portal.lancamentos.filter(x=>x.id!==l.id); pendentes++; closeModal(); render();
+      acesso.chamar("excluirMinhaProducao", l.id).then(()=>{ pendentes--; toast("Excluído."); })
+        .catch(err=>{ pendentes--; S.portal.lancamentos=antes; render(); if(err && err.code==="unauthenticated") return; toast("Não foi possível excluir: "+((err&&err.message)||"sem resposta do servidor")+". Tente de novo."); }); });
   });
 });
 
